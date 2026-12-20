@@ -1,0 +1,113 @@
+-- S4MI.JAILBREAK
+-- ROBLOX MOVEMENT SYSTEM
+-- Roblox Studio / LocalScript
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+local Config = {
+    FrontalJump = {
+        Enabled = false,
+        Speed = 100
+    },
+
+    Bhop = {
+        Enabled = false
+    },
+
+    Trimp = {
+        Enabled = false,
+        Speed = 100
+    }
+}
+
+local character
+local humanoid
+local rootPart
+
+local function setupCharacter(char)
+    character = char
+    humanoid = char:WaitForChild("Humanoid")
+    rootPart = char:WaitForChild("HumanoidRootPart")
+end
+
+player.CharacterAdded:Connect(setupCharacter)
+
+if player.Character then
+    setupCharacter(player.Character)
+end
+
+local function clampSpeed(speed)
+    return math.clamp(speed, 10, 200)
+end
+
+-- FRONTAL JUMP
+local function frontalJump()
+    if not humanoid or not rootPart then return end
+    if not Config.FrontalJump.Enabled then return end
+
+    if humanoid.FloorMaterial ~= Enum.Material.Air then
+        local direction = rootPart.CFrame.LookVector
+        local speed = clampSpeed(Config.FrontalJump.Speed)
+
+        rootPart.AssemblyLinearVelocity =
+            Vector3.new(
+                direction.X * speed,
+                rootPart.AssemblyLinearVelocity.Y,
+                direction.Z * speed
+            )
+    end
+end
+
+-- BHOP
+local function bunnyHop()
+    if not humanoid then return end
+    if not Config.Bhop.Enabled then return end
+
+    if humanoid.FloorMaterial ~= Enum.Material.Air then
+        humanoid.Jump = true
+    end
+end
+
+-- TRIMP
+local function trimp()
+    if not humanoid or not rootPart then return end
+    if not Config.Trimp.Enabled then return end
+
+    local rayParams = RaycastParams.new()
+    rayParams.FilterDescendantsInstances = {character}
+    rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+    local ray = workspace:Raycast(
+        rootPart.Position,
+        Vector3.new(0, -4, 0),
+        rayParams
+    )
+
+    if ray then
+        local normal = ray.Normal
+        if normal.Y > 0 and normal.Y < 0.85 then
+            local speed = clampSpeed(Config.Trimp.Speed)
+            local direction = rootPart.CFrame.LookVector
+
+            rootPart.AssemblyLinearVelocity =
+                direction * speed +
+                Vector3.new(0, speed * 0.5, 0)
+        end
+    end
+end
+
+-- INPUT
+UserInputService.JumpRequest:Connect(function()
+    frontalJump()
+    bunnyHop()
+end)
+
+RunService.Heartbeat:Connect(function()
+    trimp()
+end)
+
+print("S4MI.JAILBREAK Movement System Loaded")
